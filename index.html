@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulación interactiva · Migración a publicId</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --dark: #111827;
+      --soft: #f3f4f6;
+      --soft-2: #eef2ff;
+      --green: #166534;
+      --green-bg: #dcfce7;
+      --amber: #92400e;
+      --amber-bg: #fef3c7;
+      --red: #991b1b;
+      --red-bg: #fee2e2;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #f5f7fb 100%);
+      color: var(--text);
+    }
+
+    code {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 0.12rem 0.38rem;
+      font-size: 0.92em;
+    }
+
+    .container {
+      width: min(1180px, calc(100% - 32px));
+      margin: 32px auto 56px;
+    }
+
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .card-body { padding: 32px; }
+
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid-2 {
+      grid-template-columns: 2fr 1fr;
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .grid-main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .small-label {
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    h1, h2, h3, h4, p { margin-top: 0; }
+
+    h1 { font-size: clamp(1.9rem, 3vw, 2.55rem); line-height: 1.08; }
+    h2 { font-size: 1.5rem; line-height: 1.15; }
+    h3 { font-size: 1.12rem; line-height: 1.2; }
+
+    .lead {
+      font-size: 1.08rem;
+      color: #374151;
+      line-height: 1.7;
+    }
+
+    p, li {
+      color: #374151;
+      line-height: 1.68;
+    }
+
+    ul {
+      padding-left: 1.2rem;
+      margin-bottom: 0;
+    }
+
+    .stack > * + * { margin-top: 16px; }
+    .stack-sm > * + * { margin-top: 10px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.88rem;
+      color: #374151;
+    }
+
+    .metrics-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 126px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .metric-number {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--dark);
+    }
+
+    .badge-soft {
+      padding: 8px 10px;
+      background: var(--soft-2);
+      color: #3730a3;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid #c7d2fe;
+    }
+
+    .info-box,
+    .alert,
+    .panel {
+      border-radius: 18px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: #fafafa;
+    }
+
+    .alert-light { background: #fafafa; }
+    .alert-secondary { background: #f8fafc; }
+    .alert-blue { background: var(--blue-bg); border-color: #bfdbfe; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--dark);
+      background: var(--dark);
+      color: white;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 12px 24px rgba(17, 24, 39, 0.14);
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.58; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      background: white;
+      color: var(--dark);
+      box-shadow: none;
+    }
+
+    .w-100 { width: 100%; }
+
+    .progress-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(320px, 100%);
+    }
+
+    .progress {
+      width: 100%;
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #d1d5db;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #111827, #374151);
+      transition: width 0.25s ease;
+    }
+
+    .tree-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .tree-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .optimal { background: #16a34a; }
+    .near { background: #f59e0b; }
+    .far { background: #ef4444; }
+    .pending { background: #cbd5e1; }
+
+    .tree-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: white;
+    }
+
+    .tree-item-title {
+      font-weight: 700;
+      color: var(--dark);
+      margin-bottom: 4px;
+    }
+
+    .tree-item-meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .tree-status {
+      min-width: 116px;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .tree-status.optimal { background: var(--green-bg); color: var(--green); border-color: #bbf7d0; }
+    .tree-status.near { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .tree-status.far { background: var(--red-bg); color: var(--red); border-color: #fecaca; }
+    .tree-status.pending { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+
+    .scenario-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .context-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .context-box {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .context-box h4 {
+      font-size: 0.96rem;
+      margin-bottom: 8px;
+      color: var(--dark);
+    }
+
+    .options {
+      display: grid;
+      gap: 14px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: white;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .option-btn:hover {
+      border-color: #94a3b8;
+      background: #fcfcfd;
+    }
+
+    .option-key {
+      min-width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #111827;
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    .terminal-output {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #111827;
+      color: #cbd5e1;
+      font-size: 0.86rem;
+      border-bottom: 1px solid #1f2937;
+    }
+
+    .terminal-dots span {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #475569;
+      margin-left: 6px;
+    }
+
+    .terminal-line {
+      padding: 10px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.93rem;
+      line-height: 1.55;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .terminal-line.system { color: #93c5fd; }
+    .terminal-line.command { color: #86efac; }
+
+    .delta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .delta-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .delta-card strong { color: var(--dark); }
+
+    .evidence-list,
+    .diagnostic-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .evidence-item,
+    .diagnostic-item {
+      padding: 12px 14px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: #374151;
+    }
+
+    .software-tree-card {
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1px solid #dbeafe;
+      border-radius: 22px;
+      padding: 22px;
+      min-height: 280px;
+    }
+
+    .software-tree-legend {
+      display: grid;
+      gap: 14px;
+      color: #374151;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+    }
+
+    .copilot-files-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .copilot-file-card {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .copilot-file-card h4 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      color: var(--dark);
+    }
+
+    .copilot-file-path {
+      display: inline-block;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+      color: #4b5563;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 6px 10px;
+      word-break: break-word;
+    }
+
+    .code-sample {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .tree-visual-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .tree-layer {
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid;
+    }
+
+    .tree-layer.roots { background: #eff6ff; border-color: #bfdbfe; }
+    .tree-layer.trunk { background: #ecfccb; border-color: #bef264; }
+    .tree-layer.branches { background: #fef3c7; border-color: #fde68a; }
+    .tree-layer.fruits { background: #fce7f3; border-color: #f9a8d4; }
+
+    .aside-score {
+      display: grid;
+      gap: 10px;
+    }
+
+    .aside-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #374151;
+    }
+
+    .muted { color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .grid-2,
+      .grid-3,
+      .context-grid,
+      .delta-grid,
+      .copilot-files-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card-body { padding: 22px; }
+      .container { width: min(100% - 20px, 1180px); margin-top: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section id="introSection" class="card">
+      <div class="card-body">
+        <div class="grid grid-2">
+          <div class="stack">
+            <div class="small-label">Simulación interactiva</div>
+            <h1>Incidente por migración incompleta a <code>publicId</code> en React + .NET</h1>
+            <p class="lead">
+              El equipo debe resolver una migración transversal de identificadores externos usando Copilot
+              sin disparar costos ni generar retrabajo entre frontend, backend e integración.
+            </p>
+            <p>
+              La meta no es elegir la opción “bonita”, sino la más inteligente en
+              <strong>costo</strong>, <strong>calidad</strong> y <strong>riesgo</strong>.
+            </p>
+
+            <div class="small-label">Historia base</div>
+            <p>
+              Backend dejó de exponer IDs internos numéricos y ahora los contratos externos deben usar
+              <strong><code>publicId: string</code></strong>. La migración quedó incompleta en DTOs,
+              endpoints, rutas React, props, servicios, validaciones y pruebas de integración.
+            </p>
+
+            <div class="small-label">Cómo funciona</div>
+            <h2>Tomarás 12 microdecisiones encadenadas</h2>
+            <p>
+              Cada decisión afecta tres variables: <strong>Costo</strong>, <strong>Calidad</strong> y
+              <strong>Riesgo</strong>. Al final verás el desenlace según el equilibrio que logres.
+            </p>
+            <ul>
+              <li>5 nodos sobre contexto, instrucciones y prompting</li>
+              <li>5 nodos técnicos entre backend .NET y frontend React</li>
+              <li>1 nodo de integración end-to-end</li>
+              <li>1 nodo de gobernanza para corregir deriva de Copilot</li>
+            </ul>
+          </div>
+
+          <div class="card" style="background:#fafafa;">
+            <div class="card-body stack">
+              <div>
+                <div class="small-label">Estado inicial</div>
+              </div>
+              <div class="aside-score">
+                <div class="aside-row"><span>Costo</span><strong>0</strong></div>
+                <div class="aside-row"><span>Calidad</span><strong>0</strong></div>
+                <div class="aside-row"><span>Riesgo</span><strong>0</strong></div>
+              </div>
+
+              <div class="alert alert-light">
+                <div class="small-label" style="margin-bottom:8px;">Clave de la simulación</div>
+                <p style="margin-bottom:0;">
+                  Ganar no es terminar rápido. Ganar es lograr la mejor relación entre
+                  <strong>velocidad</strong>, <strong>consistencia</strong> y <strong>seguridad técnica</strong>.
+                </p>
+              </div>
+
+              <button id="startBtn" class="btn w-100">Iniciar simulación</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameSection" class="hidden stack" style="margin-top: 22px;">
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-body metrics-card">
+            <div class="small-label">Costo</div>
+            <div class="metric-row">
+              <div class="metric-number" id="costValue">0</div>
+              <span class="badge-soft">esfuerzo + retrabajo</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body metrics-card">
+            <div class="small-label">Calidad</div>
+            <div class="metric-row">
+              <div class="metric-number" id="qualityValue">0</div>
+              <span class="badge-soft">consistencia</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body metrics-card">
+            <div class="small-label">Riesgo</div>
+            <div class="metric-row">
+              <div class="metric-number" id="riskValue">0</div>
+              <span class="badge-soft">regresión</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body stack-sm">
+          <div class="scenario-header">
+            <div>
+              <div class="small-label">Ruta de decisiones</div>
+              <h3 style="margin-bottom: 6px;">Cercanía a la mejor relación costo-beneficio</h3>
+            </div>
+            <div class="tree-meta">
+              <span><span class="legend-dot optimal"></span>Óptima</span>
+              <span><span class="legend-dot near"></span>Cercana</span>
+              <span><span class="legend-dot far"></span>Lejana</span>
+              <span><span class="legend-dot pending"></span>Pendiente</span>
+            </div>
+          </div>
+          <div id="decisionTree" class="tree-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body stack">
+          <div class="scenario-header">
+            <div>
+              <div class="small-label" id="scenarioPhase">Fase 1 · Preparar contexto</div>
+              <div class="small-label" id="scenarioStep" style="margin-top:6px;">Decisión 1 de 12</div>
+              <h2 id="scenarioTitle" style="margin-top:10px;"></h2>
+            </div>
+
+            <div class="progress-shell">
+              <div class="small-label">Progreso</div>
+              <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+            </div>
+          </div>
+
+          <p class="lead" id="scenarioSituation"></p>
+
+          <div id="scenarioContext" class="context-grid"></div>
+          <div id="scenarioExamples"></div>
+          <div id="scenarioHint" class="alert alert-blue hidden"></div>
+
+          <div>
+            <div class="small-label" style="margin-bottom:12px;">Elige una opción</div>
+            <div id="optionsContainer" class="options"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="feedbackCard" class="card hidden">
+        <div class="card-body stack">
+          <div class="scenario-header">
+            <div>
+              <div class="small-label">Resultado de la decisión</div>
+              <h3 id="feedbackTitle" style="margin-top:8px;">Consecuencia</h3>
+            </div>
+            <span id="selectedTag" class="pill"></span>
+          </div>
+
+          <div id="feedbackTerminal" class="terminal-output">
+            <div class="terminal-header">
+              <span>response.exe</span>
+              <span class="terminal-dots"><span></span><span></span><span></span></span>
+            </div>
+            <div id="terminalStatus" class="terminal-line system">Esperando ejecución…</div>
+            <div id="terminalCommand" class="terminal-line command"></div>
+            <div id="feedbackText" class="terminal-line"></div>
+          </div>
+
+          <div id="feedbackImpact" class="alert alert-secondary hidden"></div>
+
+          <div class="delta-grid">
+            <div class="delta-card"><strong>Costo:</strong> <span id="deltaCost"></span></div>
+            <div class="delta-card"><strong>Calidad:</strong> <span id="deltaQuality"></span></div>
+            <div class="delta-card"><strong>Riesgo:</strong> <span id="deltaRisk"></span></div>
+          </div>
+
+          <div>
+            <div class="small-label" style="margin-bottom:8px;">Aprendizaje</div>
+            <p id="feedbackLesson" style="margin-bottom:0;"></p>
+          </div>
+
+          <div id="evidenceCard" class="alert alert-light">
+            <div class="small-label" style="margin-bottom:8px;">Evidencia esperada</div>
+            <div id="evidenceList" class="evidence-list"></div>
+          </div>
+
+          <div id="microArtifactCard" class="alert alert-secondary hidden">
+            <div class="small-label" style="margin-bottom:8px;">Microartefacto sugerido</div>
+            <div id="microArtifactText"></div>
+          </div>
+
+          <button id="nextBtn" class="btn">Continuar</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultSection" class="hidden" style="margin-top: 22px;">
+      <div class="card">
+        <div class="card-body">
+          <div class="grid grid-2">
+            <div class="stack">
+              <div class="small-label">Desenlace</div>
+              <h1 id="resultTitle" style="font-size: clamp(1.8rem, 2.8vw, 2.3rem);"></h1>
+              <p class="lead" id="resultDescription"></p>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Mensaje final</div>
+                <p id="resultClosing"></p>
+              </div>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Moraleja</div>
+                <p>
+                  Copilot no reemplaza criterio técnico: exige que el criterio quede explícito.
+                  Cuando el equipo convierte reglas, contexto y validaciones en artefactos persistentes,
+                  acelera valor. Cuando no lo hace, acelera inconsistencias.
+                </p>
+              </div>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Diagnóstico de aprendizaje</div>
+                <div id="diagnosticList" class="diagnostic-list"></div>
+              </div>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Qué debería quedar aprendido</div>
+                <ul id="learningSummary"></ul>
+              </div>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Ejemplos rápidos de archivos de Copilot</div>
+                <div class="copilot-files-grid">
+                  <div class="copilot-file-card">
+                    <h4>Global del repositorio</h4>
+                    <div class="copilot-file-path">.github/copilot-instructions.md</div>
+                    <p style="margin-bottom:0;">Úsalo para reglas transversales del proyecto: contrato externo, convenciones, build, test y validación.</p>
+                    <div class="code-sample">- External contracts must use publicId:string.
+- Never expose internal numeric IDs in API responses, routes, or UI props.
+- Validate generated changes with tests before finalizing.</div>
+                  </div>
+
+                  <div class="copilot-file-card">
+                    <h4>Arquitectura o capa</h4>
+                    <div class="copilot-file-path">.github/instructions/architecture.instructions.md</div>
+                    <p style="margin-bottom:0;">No es un tipo especial distinto: es una instrucción por ruta o dominio para backend, frontend o arquitectura.</p>
+                    <div class="code-sample">---
+applyTo: "src/**,backend/**"
+---
+- Respect layered architecture.
+- Controllers expose publicId only.
+- Domain entities may keep internal IDs, but never leak them externally.</div>
+                  </div>
+
+                  <div class="copilot-file-card">
+                    <h4>Por feature</h4>
+                    <div class="copilot-file-path">.github/instructions/orders-feature.instructions.md</div>
+                    <p style="margin-bottom:0;">Sirve para reglas de una funcionalidad concreta cuando una feature necesita contexto propio sin contaminar todo el repo.</p>
+                    <div class="code-sample">---
+applyTo: "src/features/orders/**"
+---
+- Use publicId for order navigation and API calls.
+- Preserve existing loading and error states.
+- Do not introduce numeric id in route params.</div>
+                  </div>
+
+                  <div class="copilot-file-card">
+                    <h4>Prompt reusable</h4>
+                    <div class="copilot-file-path">.github/prompts/migrate-publicid.prompt.md</div>
+                    <p style="margin-bottom:0;">No reemplaza las instrucciones persistentes. Úsalo para una tarea repetitiva bien definida.</p>
+                    <div class="code-sample">Update the selected files to use publicId:string in external contracts.
+Do not expose internal IDs.
+Preserve current behavior and point out any ambiguity before applying broad changes.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Ruta de decisiones</div>
+                <div id="resultDecisionTree" class="tree-list"></div>
+              </div>
+
+              <div>
+                <div class="small-label" style="margin-bottom:8px;">Analogía del producto</div>
+                <div class="grid grid-2">
+                  <div id="softwareTreeVisual" class="software-tree-card"></div>
+                  <div class="software-tree-legend">
+                    <div><strong>Raíces:</strong> <code>copilot-instructions.md</code>, <code>*.instructions.md</code>, prompt reusable y contexto explícito</div>
+                    <div><strong>Tronco:</strong> contrato externo, arquitectura y reglas de integración</div>
+                    <div><strong>Ramas:</strong> decisiones de backend .NET y frontend React</div>
+                    <div><strong>Hojas y frutos:</strong> valor visible, coherencia, trazabilidad y confianza</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="card" style="background:#fafafa;">
+                <div class="card-body stack-sm">
+                  <div class="small-label">Marcador final</div>
+                  <div class="aside-score">
+                    <div class="aside-row"><span>Costo</span><strong id="finalCost"></strong></div>
+                    <div class="aside-row"><span>Calidad</span><strong id="finalQuality"></strong></div>
+                    <div class="aside-row"><span>Riesgo</span><strong id="finalRisk"></strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="alert alert-light">
+                <div class="small-label" style="margin-bottom:8px;">Lectura del resultado</div>
+                <p style="margin-bottom:0;">
+                  No todo costo alto es malo, ni toda velocidad es buena. Lo importante es si el equipo dejó menos ambigüedad,
+                  menos retrabajo y menos riesgo sistémico.
+                </p>
+              </div>
+
+              <button id="restartBtn" class="btn btn-outline w-100">Reiniciar simulación</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const learningSummary = [
+      "README no equivale a instrucciones operativas para Copilot.",
+      "Las reglas transversales deben vivir en instrucciones persistentes del repositorio.",
+      "Cuando el comportamiento cambia por capa, conviene especializar instrucciones por ruta.",
+      "Un buen prompt mejora una tarea; una buena estrategia de contexto mejora toda la migración.",
+      "El contexto explícito reduce ambigüedad mejor que un prompt largo y difuso.",
+      "Copilot debe validarse con contrato, pruebas y evidencia, no por apariencia.",
+      "Una migración queda cerrada cuando backend, frontend e integración cuentan la misma historia."
+    ];
+
+    const decisions = [
+      {
+        phase: "Fase 1 · Preparar contexto",
+        title: "Estrategia de arranque",
+        situation: "El incidente acaba de abrirse. Hay presión por corregir rápido porque integración ya está fallando en entornos internos.",
+        context: {
+          "Tensión del equipo": "Hay urgencia por entregar, pero nadie quiere abrir una cadena de retrabajo entre capas.",
+          "Riesgo oculto": "Si se empieza sin diagnóstico, Copilot puede acelerar cambios inconexos que rompan contrato y navegación."
+        },
+        examples: [
+          "Backend ya migró parte de los DTOs, pero no todos.",
+          "Frontend todavía usa rutas y props con id en varias vistas."
+        ],
+        hint: "Antes de pedir código, conviene acotar bien qué está roto y en qué capas.",
+        evidence: [
+          "Existe una lista de zonas afectadas por capa.",
+          "El equipo entiende si la migración rota está en contrato, rutas, servicios o pruebas.",
+          "Las siguientes interacciones con Copilot parten de un diagnóstico y no de adivinación."
+        ],
+        lesson: "Primero se acota el problema. Luego se automatiza.",
+        command: "copilot chat: analyze impact of publicId migration across repo",
+        options: [
+          {
+            key: "A",
+            text: "Pedirle a Copilot que arregle toda la migración de una sola vez.",
+            tag: "Rápida pero ciega",
+            tier: "far",
+            deltas: { cost: 2, quality: 0, risk: 4 },
+            feedback: "Parece eficiente, pero dispara el riesgo. Sin delimitar alcance, Copilot puede mezclar rutas, DTOs y servicios con criterios distintos."
+          },
+          {
+            key: "B",
+            text: "Pedir primero un diagnóstico del impacto por capas antes de cambiar código.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 1, quality: 3, risk: -2 },
+            feedback: "Buena decisión. El equipo obtiene contexto compartido y reduce la posibilidad de corregir una capa mientras deja otra rota."
+          },
+          {
+            key: "C",
+            text: "Empezar por frontend porque es lo más visible para el usuario.",
+            tag: "Parcial",
+            tier: "near",
+            deltas: { cost: 2, quality: 1, risk: 2 },
+            feedback: "Atiende lo visible, pero no ataca el origen. Si el contrato sigue ambiguo, el frontend quedará remendado."
+          },
+          {
+            key: "D",
+            text: "Modificar backend manualmente y preguntarle a Copilot solo al final.",
+            tag: "Subutiliza contexto",
+            tier: "far",
+            deltas: { cost: 3, quality: 1, risk: 2 },
+            feedback: "Se pierde la oportunidad de usar Copilot para analizar y estandarizar desde el comienzo. El costo operativo sube."
+          }
+        ]
+      },
+      {
+        phase: "Fase 1 · Preparar contexto",
+        title: "Regla global del repositorio",
+        situation: "El equipo descubre que Copilot sigue sugiriendo id numérico en varios lugares aun después del análisis inicial.",
+        context: {
+          "Problema real": "La regla transversal todavía no vive en un artefacto persistente del repositorio.",
+          "Señal de alerta": "Cada desarrollador la repite distinto en sus prompts, así que el comportamiento del asistente es inconsistente."
+        },
+        examples: [
+          "Un servicio React ya usa publicId, pero un DTO nuevo vuelve a exponer id.",
+          "En una sugerencia reciente, Copilot reconstruyó la ruta con :id sin que nadie se lo pidiera."
+        ],
+        hint: "Piensa dónde debe vivir una regla que aplica a todo el proyecto, no solo a una tarea puntual.",
+        evidence: [
+          "Copilot deja de sugerir id:int en contratos externos con tanta frecuencia.",
+          "Las respuestas nuevas respetan publicId:string de forma más consistente.",
+          "Los prompts posteriores necesitan menos corrección manual."
+        ],
+        microArtifact: "Redacta 2 o 3 líneas para .github/copilot-instructions.md indicando que los contratos externos usan publicId:string y nunca exponen IDs internos.",
+        lesson: "Las reglas persistentes del repositorio no deben depender de la memoria del equipo ni de prompts repetitivos.",
+        command: "write repo-wide instruction for external identifiers",
+        options: [
+          {
+            key: "A",
+            text: "Dejar la regla solo en el README.",
+            tag: "Insuficiente",
+            tier: "far",
+            deltas: { cost: 1, quality: 1, risk: 2 },
+            feedback: "El README orienta a humanos, pero no es el mejor lugar para reglas operativas persistentes de Copilot."
+          },
+          {
+            key: "B",
+            text: "Repetir la regla en prompts manuales cada vez que sea necesario.",
+            tag: "Dependiente del operador",
+            tier: "far",
+            deltas: { cost: 2, quality: 1, risk: 3 },
+            feedback: "Eso encarece cada interacción y deja demasiado margen a omisiones del equipo."
+          },
+          {
+            key: "C",
+            text: "Crear o reforzar .github/copilot-instructions.md con la regla transversal.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 1, quality: 4, risk: -3 },
+            feedback: "Correcto. La regla pasa a vivir donde debe: como instrucción persistente del repositorio."
+          },
+          {
+            key: "D",
+            text: "Escribir comentarios en controladores para que Copilot los vea cuando edite backend.",
+            tag: "Local, no global",
+            tier: "near",
+            deltas: { cost: 2, quality: 0, risk: 2 },
+            feedback: "Puede ayudar en puntos aislados, pero no resuelve el problema transversal ni en frontend ni en nuevas sesiones."
+          }
+        ]
+      },
+      {
+        phase: "Fase 1 · Preparar contexto",
+        title: "Especialización por capa",
+        situation: "La regla global ya existe, pero Copilot todavía mezcla decisiones de frontend y backend como si ambas capas tuvieran las mismas necesidades.",
+        context: {
+          "Frontend": "Debe cuidar rutas, props, hooks y contratos de consumo.",
+          "Backend": "Debe cuidar DTOs, rutas externas, serialización, validación y lookup por publicId."
+        },
+        examples: [
+          "En frontend, Copilot corrige la ruta, pero deja tipos internos ambiguos.",
+          "En backend, intenta preservar compatibilidad con id aunque no fue acordada."
+        ],
+        hint: "Una regla global da dirección, pero no siempre basta para decisiones locales más finas.",
+        evidence: [
+          "Las sugerencias en frontend dejan de reutilizar patrones de backend que no aplican.",
+          "Las decisiones de backend respetan el contrato externo sin contaminar la capa UI.",
+          "El número de correcciones manuales baja por carpeta o dominio."
+        ],
+        microArtifact: "Define una instrucción breve para frontend y otra para backend. Ejemplo: frontend nunca debe enrutar con id y backend nunca debe exponer id en respuestas externas.",
+        lesson: "La regla global da dirección; la instrucción por capa reduce ambigüedad local.",
+        command: "create frontend/backend specialized instructions",
+        options: [
+          {
+            key: "A",
+            text: "Mantener solo la instrucción global y confiar en que con eso alcance.",
+            tag: "Base útil pero corta",
+            tier: "near",
+            deltas: { cost: 1, quality: 2, risk: 1 },
+            feedback: "Mejor que nada, pero todavía deja demasiado espacio para interpretaciones distintas entre capas."
+          },
+          {
+            key: "B",
+            text: "Crear instrucciones específicas para frontend y backend además de la global.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 2, quality: 4, risk: -3 },
+            feedback: "Excelente. Ahora el contexto del asistente se alinea con el alcance real de cada capa."
+          },
+          {
+            key: "C",
+            text: "Hacer prompts más largos en vez de crear instrucciones por capa.",
+            tag: "Costosa",
+            tier: "far",
+            deltas: { cost: 3, quality: 1, risk: 2 },
+            feedback: "Eso te obliga a repetir contexto una y otra vez y hace más frágil el proceso."
+          },
+          {
+            key: "D",
+            text: "No cambiar nada y corregir a mano lo que Copilot sugiera mal.",
+            tag: "Reactiva",
+            tier: "far",
+            deltas: { cost: 3, quality: 0, risk: 2 },
+            feedback: "Terminas usando al asistente como generador de retrabajo en lugar de como acelerador del trabajo correcto."
+          }
+        ]
+      },
+      {
+        phase: "Fase 1 · Preparar contexto",
+        title: "Prompt reusable vs prompt improvisado",
+        situation: "El equipo ve que deberá repetir tareas similares varias veces: actualizar rutas, servicios, props, DTOs y validaciones sin reintroducir id.",
+        context: {
+          "Patrón repetitivo": "Las tareas cambian de archivo, pero comparten la misma intención y las mismas restricciones.",
+          "Riesgo": "Improvisar cada prompt puede volver a abrir ambigüedad o dejar fuera una regla clave."
+        },
+        examples: [
+          "Hoy toca corregir rutas React; mañana tipados; luego contratos de salida.",
+          "Sin una plantilla reusable, cada persona del equipo pedirá cosas distintas."
+        ],
+        hint: "Cuando una clase de tarea se repite, conviene estandarizar la interacción, no reescribirla desde cero.",
+        evidence: [
+          "Los prompts del equipo siguen un patrón consistente.",
+          "Baja el tiempo invertido en reexplicar contexto repetido.",
+          "La salida de Copilot es más homogénea entre miembros del equipo."
+        ],
+        microArtifact: "Crea una plantilla reusable como: 'Actualiza este archivo para usar publicId:string en contratos externos, sin exponer IDs internos, respetando el contrato existente y señalando cualquier ambigüedad detectada'.",
+        lesson: "Un prompt reusable no reemplaza instrucciones persistentes, pero reduce fricción en tareas repetidas.",
+        command: "create reusable prompt template for migration tasks",
+        options: [
+          {
+            key: "A",
+            text: "Improvisar cada prompt según lo que vaya saliendo.",
+            tag: "Inconsistente",
+            tier: "far",
+            deltas: { cost: 3, quality: 1, risk: 2 },
+            feedback: "Eso dispersa criterio y encarece la coordinación. Cada persona termina pidiéndole algo distinto al asistente."
+          },
+          {
+            key: "B",
+            text: "Guardar una plantilla reusable para las tareas de migración transversal.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 1, quality: 3, risk: -2 },
+            feedback: "Buena práctica. La interacción se vuelve repetible y menos dependiente del estilo de cada persona."
+          },
+          {
+            key: "C",
+            text: "No usar prompts y aceptar solo sugerencias inline del editor.",
+            tag: "Pobre control",
+            tier: "far",
+            deltas: { cost: 2, quality: 0, risk: 3 },
+            feedback: "Se pierde intención explícita y capacidad de guiar decisiones críticas."
+          },
+          {
+            key: "D",
+            text: "Pegar siempre un prompt enorme que mezcle todas las reglas del proyecto.",
+            tag: "Ruidosa",
+            tier: "near",
+            deltas: { cost: 2, quality: 2, risk: 1 },
+            feedback: "Puede funcionar a ratos, pero añade ruido y no escala tan bien como una plantilla enfocada."
+          }
+        ]
+      },
+      {
+        phase: "Fase 1 · Preparar contexto",
+        title: "Contexto explícito y ventana de contexto",
+        situation: "Copilot sigue proponiendo cambios razonables en apariencia, pero mezcla contratos viejos y nuevos porque no siempre está viendo justo los archivos clave.",
+        context: {
+          "Problema": "El asistente no siempre razona sobre todo el repositorio completo a la vez.",
+          "Oportunidad": "Si el equipo referencia el contrato, DTO y rutas relevantes, reduce el margen de ambigüedad."
+        },
+        examples: [
+          "La respuesta parece correcta, pero sigue arrastrando un nombre viejo de parámetro.",
+          "El servicio ya usa publicId, pero la ruta de detalle se quedó con id porque Copilot no vio ambos archivos a la vez."
+        ],
+        hint: "Ayuda más referenciar artefactos críticos que escribir un prompt largo lleno de texto difuso.",
+        evidence: [
+          "Las respuestas citan o reflejan el contrato actualizado y no el anterior.",
+          "La sugerencia alinea DTO, ruta y consumo en la misma pasada.",
+          "Disminuyen los casos donde Copilot mezcla nombres o estructuras viejas."
+        ],
+        microArtifact: "Selecciona tres artefactos a referenciar en contexto: contrato API, DTO de salida y ruta React afectada.",
+        lesson: "El contexto explícito gana más de lo que gana un prompt largo y difuso.",
+        command: "reference contract dto and route files in chat context",
+        options: [
+          {
+            key: "A",
+            text: "Hacer el prompt más largo para compensar la falta de contexto explícito.",
+            tag: "Verbosa",
+            tier: "near",
+            deltas: { cost: 2, quality: 2, risk: 1 },
+            feedback: "Puede mejorar algo, pero no sustituye mostrarle exactamente los artefactos que necesita comparar."
+          },
+          {
+            key: "B",
+            text: "Referenciar explícitamente contrato, DTO y rutas afectadas antes de pedir el cambio.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 1, quality: 4, risk: -3 },
+            feedback: "Correcto. El asistente ya no depende tanto de inferencias frágiles porque ve el contexto relevante."
+          },
+          {
+            key: "C",
+            text: "Decirle a Copilot que use el contexto del proyecto y confiar en que con eso basta.",
+            tag: "Ambigua",
+            tier: "far",
+            deltas: { cost: 1, quality: 0, risk: 3 },
+            feedback: "Eso suena bien, pero deja demasiado librado a lo que el asistente haya captado o no en esa sesión."
+          },
+          {
+            key: "D",
+            text: "Pedirle que deduzca el patrón correcto porque ya se le explicó antes.",
+            tag: "Frágil",
+            tier: "far",
+            deltas: { cost: 1, quality: 0, risk: 4 },
+            feedback: "Confiar en memoria implícita cuando el cambio es transversal es una receta para inconsistencias."
+          }
+        ]
+      },
+      {
+        phase: "Fase 2 · Ejecutar la migración",
+        title: "DTOs y contrato externo",
+        situation: "El DTO de respuesta aún expone id:int en algunos endpoints y el frontend ya intenta consumir publicId:string.",
+        context: {
+          "Impacto": "Si el contrato observable queda ambiguo, toda la cadena de integración se contamina.",
+          "Tensión": "Hay presión por ‘parchar’ el frontend para que soporte ambos casos."
+        },
+        examples: [
+          "Un listado devuelve publicId, pero el detalle todavía devuelve id.",
+          "Una nueva pantalla tipó publicId, pero un endpoint legado no fue corregido."
+        ],
+        hint: "Cuando el contrato es la fuente de verdad, corregirlo primero evita deuda en cascada.",
+        evidence: [
+          "Los DTOs externos exponen publicId:string de forma consistente.",
+          "Las pruebas o ejemplos de respuesta ya no muestran id interno.",
+          "Frontend deja de necesitar adaptadores temporales innecesarios."
+        ],
+        lesson: "La migración debe empezar por el contrato observable; si el contrato es ambiguo, todo lo demás se contamina.",
+        command: "update external DTOs to publicId and review contract outputs",
+        options: [
+          {
+            key: "A",
+            text: "Cambiar solo el frontend para que soporte id y publicId temporalmente.",
+            tag: "Parche",
+            tier: "far",
+            deltas: { cost: 2, quality: 1, risk: 3 },
+            feedback: "Eso disimula el síntoma, pero deja intacta la ambigüedad contractual que seguirá generando errores."
+          },
+          {
+            key: "B",
+            text: "Corregir primero DTOs y contrato externo antes de seguir parchando capas consumidoras.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 2, quality: 4, risk: -3 },
+            feedback: "Bien. El equipo fija una fuente de verdad coherente y reduce retrabajo aguas abajo."
+          },
+          {
+            key: "C",
+            text: "Mantener ambos campos indefinidamente por ‘compatibilidad’. ",
+            tag: "Deuda persistente",
+            tier: "far",
+            deltas: { cost: 3, quality: 0, risk: 4 },
+            feedback: "Eso crea una migración sin fin y erosiona la claridad del sistema."
+          },
+          {
+            key: "D",
+            text: "Renombrar propiedades rápido sin revisar serialización ni ejemplos de salida.",
+            tag: "Incompleta",
+            tier: "near",
+            deltas: { cost: 1, quality: 2, risk: 2 },
+            feedback: "Puede mejorar superficie, pero sin revisar serialización aún podrías estar filtrando el contrato incorrecto."
+          }
+        ]
+      },
+      {
+        phase: "Fase 2 · Ejecutar la migración",
+        title: "Endpoints y rutas backend",
+        situation: "Algunos endpoints todavía reciben id:int en la URL, aunque otros ya usan publicId en la ruta externa.",
+        context: {
+          "Contrato roto": "Las rutas externas ya no cuentan la misma historia entre sí.",
+          "Tentación": "Dejar rutas mixtas un tiempo para salir del paso."
+        },
+        examples: [
+          "GET /users/{publicId} ya existe, pero PUT /users/{id} no se migró.",
+          "Una consulta interna aún filtra por id expuesto en la URL pública."
+        ],
+        hint: "Las rutas también son contrato. No basta con corregir solo el cuerpo de la respuesta.",
+        evidence: [
+          "Los endpoints externos usan publicId de forma uniforme.",
+          "La documentación o los ejemplos de llamada ya no muestran rutas mixtas.",
+          "Las capas consumidoras no necesitan excepciones por endpoint."
+        ],
+        lesson: "Las rutas son contrato. Una migración a medias multiplica retrabajo.",
+        command: "normalize backend external routes to publicId",
+        options: [
+          {
+            key: "A",
+            text: "Dejar rutas mixtas temporalmente para no afectar tanto código de una vez.",
+            tag: "Frágil",
+            tier: "far",
+            deltas: { cost: 2, quality: 1, risk: 4 },
+            feedback: "Lo temporal suele volverse permanente. Además, obliga a frontend y pruebas a convivir con dos contratos."
+          },
+          {
+            key: "B",
+            text: "Unificar endpoints externos en publicId y documentar compatibilidad solo si fue explícitamente acordada.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 2, quality: 4, risk: -4 },
+            feedback: "Muy bien. El sistema vuelve a expresar una única intención externa coherente."
+          },
+          {
+            key: "C",
+            text: "Cambiar solo los GET y dejar los demás para después.",
+            tag: "Inconclusa",
+            tier: "near",
+            deltas: { cost: 1, quality: 2, risk: 2 },
+            feedback: "Atiende una parte visible, pero deja la migración estructuralmente abierta."
+          },
+          {
+            key: "D",
+            text: "Resolver el problema en frontend con adaptadores por endpoint.",
+            tag: "Traslada la deuda",
+            tier: "far",
+            deltas: { cost: 3, quality: 0, risk: 3 },
+            feedback: "Mover la ambigüedad al consumidor solo multiplica acoplamiento y trabajo futuro."
+          }
+        ]
+      },
+      {
+        phase: "Fase 2 · Ejecutar la migración",
+        title: "Mapeo, validación y pruebas backend",
+        situation: "El código compila, pero nadie ha validado que no sigan saliendo IDs internos por error ni que las búsquedas por publicId funcionen bien.",
+        context: {
+          "Falsa confianza": "Compilar o pasar una revisión visual no demuestra que el contrato quedó limpio.",
+          "Riesgo": "Una fuga de id interno puede quedar oculta hasta integración o producción."
+        },
+        examples: [
+          "Un mapper conserva id en un objeto intermedio que termina serializado.",
+          "La ruta recibe publicId, pero la lógica no valida correctamente cuando no existe."
+        ],
+        hint: "Copilot ayuda a producir cambios; las pruebas confirman que no aceleraste una fuga de contrato.",
+        evidence: [
+          "Hay pruebas que verifican DTOs y serialización sin id expuesto.",
+          "Se cubren búsquedas por publicId válido e inválido.",
+          "La lógica de mapeo deja de arrastrar propiedades internas hacia el exterior."
+        ],
+        lesson: "El asistente puede escribir código correcto en apariencia; solo las validaciones cierran la duda.",
+        command: "add tests for DTO serialization and publicId lookup",
+        options: [
+          {
+            key: "A",
+            text: "Confiar en que Copilot siguió bien las instrucciones y seguir avanzando.",
+            tag: "Riesgosa",
+            tier: "far",
+            deltas: { cost: 0, quality: 0, risk: 5 },
+            feedback: "Eso ahorra minutos ahora, pero deja abierta la probabilidad de romper contrato sin enterarse."
+          },
+          {
+            key: "B",
+            text: "Agregar validaciones y pruebas sobre DTOs, serialización y búsqueda por publicId.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 2, quality: 5, risk: -5 },
+            feedback: "Excelente. Aquí el equipo cambia confianza implícita por evidencia técnica."
+          },
+          {
+            key: "C",
+            text: "Validar solo manualmente con uno o dos ejemplos rápidos.",
+            tag: "Insuficiente",
+            tier: "near",
+            deltas: { cost: 1, quality: 2, risk: 1 },
+            feedback: "Mejor que nada, pero no protege de regresiones ni de casos borde."
+          },
+          {
+            key: "D",
+            text: "Probar solo el endpoint principal y asumir que los demás quedaron alineados.",
+            tag: "Cobertura pobre",
+            tier: "far",
+            deltas: { cost: 1, quality: 1, risk: 3 },
+            feedback: "Una migración transversal no se demuestra con una sola ruta feliz."
+          }
+        ]
+      },
+      {
+        phase: "Fase 2 · Ejecutar la migración",
+        title: "Rutas React y navegación",
+        situation: "El frontend aún navega con rutas como /users/:id, mientras backend ya espera publicId en la interfaz externa.",
+        context: {
+          "Síntoma": "La navegación parece funcionar en algunos casos, pero los nombres y contratos ya no están alineados.",
+          "Riesgo": "La incoherencia semántica en rutas confunde al equipo y al código futuro."
+        },
+        examples: [
+          "El link arma /detail/123 cuando ahora debería usar un publicId alfanumérico.",
+          "Un helper de navegación conserva el nombre id por costumbre."
+        ],
+        hint: "No solo importa el valor; también importa el nombre con el que el sistema expresa el contrato.",
+        evidence: [
+          "Las rutas y params hablan de publicId, no de id.",
+          "Los helpers de navegación y lectura de params quedan alineados.",
+          "El código nuevo no induce a error sobre qué identificador se usa realmente."
+        ],
+        lesson: "El nombre del parámetro también comunica contrato. No solo importa el valor.",
+        command: "update React routes and params to publicId",
+        options: [
+          {
+            key: "A",
+            text: "Mantener :id en la ruta, pero pasarle un string y seguir así.",
+            tag: "Engañosa",
+            tier: "far",
+            deltas: { cost: 1, quality: 1, risk: 3 },
+            feedback: "Puede funcionar técnicamente, pero deja el sistema mintiendo sobre su propio contrato."
+          },
+          {
+            key: "B",
+            text: "Renombrar rutas, params y helpers para expresar publicId de forma explícita.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 2, quality: 4, risk: -3 },
+            feedback: "Muy bien. Ahora la navegación refleja el mismo lenguaje que backend y contrato externo."
+          },
+          {
+            key: "C",
+            text: "Hacer cast dinámico en runtime sin tocar nombres ni estructura.",
+            tag: "Peligrosa",
+            tier: "far",
+            deltas: { cost: 2, quality: 0, risk: 4 },
+            feedback: "Eso es esconder la deuda debajo de una conversión, no resolverla."
+          },
+          {
+            key: "D",
+            text: "Aplicar cualquier quick fix sugerido sin revisar el contrato completo.",
+            tag: "Superficial",
+            tier: "near",
+            deltas: { cost: 1, quality: 2, risk: 2 },
+            feedback: "Puede arreglar un archivo, pero no necesariamente preserva coherencia transversal."
+          }
+        ]
+      },
+      {
+        phase: "Fase 2 · Ejecutar la migración",
+        title: "Servicios, props y tipado frontend",
+        situation: "Los servicios ya apuntan al endpoint correcto, pero muchos props, hooks y tipos internos siguen usando id.",
+        context: {
+          "Problema": "La migración quedó resuelta en la llamada HTTP, pero no en el modelo mental del frontend.",
+          "Riesgo": "Esa ambigüedad se convertirá en nuevos bugs, casts innecesarios y componentes acoplados a un concepto viejo."
+        },
+        examples: [
+          "Un componente recibe id aunque el servicio ya trae publicId.",
+          "Un hook usa selectedId, pero en realidad espera publicId."
+        ],
+        hint: "Una migración transversal no se cierra en el request; también vive en nombres, tipos y props.",
+        evidence: [
+          "Los tipos y props del frontend dejan de mezclar id y publicId.",
+          "Los componentes no requieren adaptadores temporales para seguir funcionando.",
+          "El equipo ya no duda sobre qué identificador usar en UI."
+        ],
+        lesson: "La migración también tiene que limpiar el lenguaje interno de la capa consumidora.",
+        command: "update frontend types props and hooks to publicId",
+        options: [
+          {
+            key: "A",
+            text: "Parchear solo los lugares donde truena y dejar los demás para después.",
+            tag: "Deuda técnica",
+            tier: "far",
+            deltas: { cost: 2, quality: 1, risk: 3 },
+            feedback: "Eso reduce dolor inmediato, pero deja el frontend semánticamente inconsistente."
+          },
+          {
+            key: "B",
+            text: "Actualizar tipos, props, hooks y adaptadores afectados de manera coherente.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 3, quality: 5, risk: -4 },
+            feedback: "Buena decisión. Cuesta un poco más, pero limpia la capa y evita errores futuros."
+          },
+          {
+            key: "C",
+            text: "Aceptar coexistencia de id y publicId porque ‘igual el equipo entiende’. ",
+            tag: "Ambigua",
+            tier: "far",
+            deltas: { cost: 1, quality: 0, risk: 4 },
+            feedback: "Convivir con dos conceptos para lo mismo termina rompiendo mantenibilidad y onboarding."
+          },
+          {
+            key: "D",
+            text: "Usar any temporalmente para salir rápido y luego ordenar tipados.",
+            tag: "Peligrosa",
+            tier: "far",
+            deltas: { cost: 1, quality: -1, risk: 5 },
+            feedback: "Eso baja el estándar justo donde más necesitas consistencia para cerrar la migración."
+          }
+        ]
+      },
+      {
+        phase: "Fase 3 · Cerrar con evidencia",
+        title: "Integración end-to-end",
+        situation: "Todo parece bien por capas, pero aún no hay evidencia de que el flujo completo funcione usando publicId de punta a punta.",
+        context: {
+          "Ilusión": "Backend y frontend por separado pueden verse bien, pero todavía no se ha validado la historia completa.",
+          "Necesidad": "El cierre real de la migración exige una prueba que cruce capas."
+        },
+        examples: [
+          "El listado muestra datos, pero al entrar al detalle la navegación usa un param viejo.",
+          "El DTO de salida es correcto, pero el flujo de edición aún arma la URL con id."
+        ],
+        hint: "La evidencia buena cruza capas. Si el flujo no prueba el identificador nuevo de punta a punta, la migración sigue abierta.",
+        evidence: [
+          "Existe un flujo E2E que crea, consulta o navega usando publicId.",
+          "La UI, la ruta y la respuesta backend están alineadas en la misma prueba.",
+          "No aparecen IDs internos en payloads, navegación ni logs observables."
+        ],
+        microArtifact: "Define la evidencia mínima aceptable: response DTO correcto, navegación correcta, detalle correcto y ausencia de id expuesto en el flujo visible.",
+        lesson: "La evidencia end-to-end es la que confirma que las capas ya cuentan la misma historia.",
+        command: "create end-to-end verification for publicId flow",
+        options: [
+          {
+            key: "A",
+            text: "No hacer validación adicional porque todo ya compila y se ve bien.",
+            tag: "Falsa seguridad",
+            tier: "far",
+            deltas: { cost: 0, quality: 0, risk: 5 },
+            feedback: "Compilar no demuestra coherencia transversal. El bug más costoso suele aparecer justo después de esa frase."
+          },
+          {
+            key: "B",
+            text: "Probar un flujo end-to-end que navegue y consulte usando publicId de punta a punta.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 2, quality: 5, risk: -5 },
+            feedback: "Correcto. Aquí por fin verificas que frontend, backend y contrato observable quedaron sincronizados."
+          },
+          {
+            key: "C",
+            text: "Hacer solo prueba visual rápida de la pantalla principal.",
+            tag: "Superficial",
+            tier: "near",
+            deltas: { cost: 1, quality: 1, risk: 3 },
+            feedback: "Eso puede pasar por alto justo los puntos donde la migración rota suele esconderse."
+          },
+          {
+            key: "D",
+            text: "Validar solo backend y asumir que el frontend se alineó con el contrato.",
+            tag: "Incompleta",
+            tier: "far",
+            deltas: { cost: 1, quality: 1, risk: 4 },
+            feedback: "Sin cruzar capas, todavía no puedes afirmar que el flujo real quedó bien."
+          }
+        ]
+      },
+      {
+        phase: "Fase 3 · Cerrar con evidencia",
+        title: "Corrección de deriva y gobernanza",
+        situation: "Semanas después, en una nueva feature, Copilot vuelve a sugerir id en una vista recién creada. El incidente ya no es técnico: ahora es de gobernanza.",
+        context: {
+          "Realidad": "Aunque existan instrucciones, el asistente no siempre obedecerá todo igual en cada sesión.",
+          "Decisión madura": "La corrección aislada no basta; hay que reforzar el sistema que guía al equipo."
+        },
+        examples: [
+          "Un desarrollador nuevo no conocía la migración y aceptó una sugerencia antigua.",
+          "La instrucción global quedó corta y la regresión no estaba cubierta por pruebas."
+        ],
+        hint: "No basta con arreglar un archivo. Debes reducir la probabilidad de que el mismo error vuelva a entrar.",
+        evidence: [
+          "Se refuerzan instrucciones persistentes y especializadas.",
+          "La plantilla reusable se actualiza con la nueva lección aprendida.",
+          "Se agregan pruebas o validaciones que detecten regresión a id en contratos visibles."
+        ],
+        microArtifact: "Actualiza una instrucción y añade una regla de regresión. Ejemplo: 'Never introduce numeric id in any external response, route, prop or UI identifier flow'.",
+        lesson: "La lección final no es usar Copilot, sino operarlo con gobernanza.",
+        command: "update instructions reusable prompt and regression checks",
+        options: [
+          {
+            key: "A",
+            text: "Corregir el archivo puntual y seguir trabajando sin tocar nada más.",
+            tag: "Reactiva",
+            tier: "near",
+            deltas: { cost: 1, quality: 2, risk: 1 },
+            feedback: "Resuelve el síntoma, pero deja abierto el mecanismo que permitió la regresión."
+          },
+          {
+            key: "B",
+            text: "Actualizar instrucciones, prompt reusable y pruebas de regresión para cerrar la brecha.",
+            tag: "Óptima",
+            tier: "optimal",
+            deltas: { cost: 1, quality: 5, risk: -5 },
+            feedback: "Excelente. El equipo no solo corrige, sino que aprende y endurece su sistema operativo de trabajo con Copilot."
+          },
+          {
+            key: "C",
+            text: "Prohibir Copilot para estas tareas y volver a hacerlo todo manualmente.",
+            tag: "Sobre reacción",
+            tier: "far",
+            deltas: { cost: 4, quality: 1, risk: 1 },
+            feedback: "El problema no era la existencia del asistente, sino la falta de gobernanza y validación a su alrededor."
+          },
+          {
+            key: "D",
+            text: "Dejar que QA capture estas inconsistencias más adelante.",
+            tag: "Tardía",
+            tier: "far",
+            deltas: { cost: 2, quality: 0, risk: 4 },
+            feedback: "QA ayuda, pero no debe convertirse en el sistema principal de defensa contra ambigüedad evitable."
+          }
+        ]
+      }
+    ];
+
+    const resultProfiles = [
+      {
+        id: "governed",
+        title: "Migración gobernada",
+        description: "El equipo no solo corrigió el incidente: dejó reglas persistentes, contexto reusable y evidencia suficiente para que el problema no reaparezca con facilidad.",
+        closing: "Supieron convertir criterio técnico en artefactos duraderos. Copilot dejó de ser un generador de volumen y pasó a ser un acelerador de coherencia.",
+        condition: (cost, quality, risk) => quality >= 40 && risk <= 4 && cost <= 22,
+        diagnostics: [
+          "Distinguiste bien entre README, instrucciones persistentes, instrucciones por capa y contexto explícito.",
+          "Priorizaste contrato, evidencia y gobernanza sobre la falsa velocidad.",
+          "Tu relación entre costo, calidad y riesgo fue madura."
+        ]
+      },
+      {
+        id: "partial",
+        title: "Corrección parcial",
+        description: "La incidencia bajó, pero el proyecto quedó con zonas mixtas entre id y publicId. El sistema funciona mejor, aunque sigue frágil ante nuevas iteraciones.",
+        closing: "Hubo buen criterio en varios puntos, pero faltó endurecer instrucciones, pruebas o consistencia de capa para cerrar del todo la migración.",
+        condition: (cost, quality, risk) => quality >= 28 && risk <= 16,
+        diagnostics: [
+          "Tomaste varias decisiones buenas, pero algunas quedaron en modo parche y no en modo sistema.",
+          "Todavía hay probabilidad de retrabajo porque no toda la gobernanza quedó explícita.",
+          "El equipo avanzó, pero no dejó el terreno completamente limpio."
+        ]
+      },
+      {
+        id: "false-speed",
+        title: "Falsa velocidad",
+        description: "El equipo avanzó rápido, pero el contrato quedó inconsistente. Copilot produjo volumen, no coherencia, y la deuda quedó sembrada para la siguiente iteración.",
+        closing: "Se privilegió el ahorro inmediato por encima de la claridad sistémica. Eso casi siempre se paga después, y más caro.",
+        condition: (cost, quality, risk) => risk > 16 || (quality < 28 && cost <= 18),
+        diagnostics: [
+          "Se tomaron atajos que parecían eficientes, pero trasladaron el problema a otra capa o al futuro.",
+          "La falta de evidencia y de reglas persistentes abrió espacio para regresiones.",
+          "Copilot fue usado más como multiplicador de cambios que como asistente guiado por criterio."
+        ]
+      },
+      {
+        id: "chaos",
+        title: "Automatización sin criterio",
+        description: "El equipo delegó demasiado, validó poco y terminó amplificando inconsistencias entre backend, frontend e integración. El retrabajo ahora es más grande que al comienzo.",
+        closing: "La lección es dura, pero valiosa: sin contexto explícito, instrucciones claras y validación, la automatización acelera el caos.",
+        condition: () => true,
+        diagnostics: [
+          "Se confundió velocidad con control.",
+          "Faltó convertir reglas en artefactos persistentes y faltó evidencia técnica para cerrar decisiones.",
+          "El sistema quedó más ambiguo que antes de empezar."
+        ]
+      }
+    ];
+
+    const state = {
+      current: 0,
+      totals: { cost: 0, quality: 0, risk: 0 },
+      history: []
+    };
+
+    const el = {
+      introSection: document.getElementById("introSection"),
+      gameSection: document.getElementById("gameSection"),
+      resultSection: document.getElementById("resultSection"),
+      startBtn: document.getElementById("startBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      restartBtn: document.getElementById("restartBtn"),
+      costValue: document.getElementById("costValue"),
+      qualityValue: document.getElementById("qualityValue"),
+      riskValue: document.getElementById("riskValue"),
+      decisionTree: document.getElementById("decisionTree"),
+      resultDecisionTree: document.getElementById("resultDecisionTree"),
+      scenarioPhase: document.getElementById("scenarioPhase"),
+      scenarioStep: document.getElementById("scenarioStep"),
+      scenarioTitle: document.getElementById("scenarioTitle"),
+      progressBar: document.getElementById("progressBar"),
+      scenarioSituation: document.getElementById("scenarioSituation"),
+      scenarioContext: document.getElementById("scenarioContext"),
+      scenarioExamples: document.getElementById("scenarioExamples"),
+      scenarioHint: document.getElementById("scenarioHint"),
+      optionsContainer: document.getElementById("optionsContainer"),
+      feedbackCard: document.getElementById("feedbackCard"),
+      feedbackTitle: document.getElementById("feedbackTitle"),
+      selectedTag: document.getElementById("selectedTag"),
+      terminalStatus: document.getElementById("terminalStatus"),
+      terminalCommand: document.getElementById("terminalCommand"),
+      feedbackText: document.getElementById("feedbackText"),
+      feedbackImpact: document.getElementById("feedbackImpact"),
+      deltaCost: document.getElementById("deltaCost"),
+      deltaQuality: document.getElementById("deltaQuality"),
+      deltaRisk: document.getElementById("deltaRisk"),
+      feedbackLesson: document.getElementById("feedbackLesson"),
+      evidenceList: document.getElementById("evidenceList"),
+      microArtifactCard: document.getElementById("microArtifactCard"),
+      microArtifactText: document.getElementById("microArtifactText"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultDescription: document.getElementById("resultDescription"),
+      resultClosing: document.getElementById("resultClosing"),
+      diagnosticList: document.getElementById("diagnosticList"),
+      learningSummary: document.getElementById("learningSummary"),
+      finalCost: document.getElementById("finalCost"),
+      finalQuality: document.getElementById("finalQuality"),
+      finalRisk: document.getElementById("finalRisk"),
+      softwareTreeVisual: document.getElementById("softwareTreeVisual")
+    };
+
+    function initLearningSummary() {
+      el.learningSummary.innerHTML = learningSummary
+        .map(item => `<li>${item}</li>`)
+        .join("");
+    }
+
+    function formatDelta(value) {
+      return value > 0 ? `+${value}` : `${value}`;
+    }
+
+    function renderTree(target, revealAll = false) {
+      target.innerHTML = decisions.map((decision, index) => {
+        const record = state.history[index];
+        let tier = "pending";
+        let label = "Pendiente";
+
+        if (record) {
+          tier = record.tier;
+          label = tier === "optimal" ? "Óptima" : tier === "near" ? "Cercana" : "Lejana";
+        } else if (!revealAll && index < state.current) {
+          tier = "pending";
+        }
+
+        return `
+          <div class="tree-item">
+            <div>
+              <div class="tree-item-title">${index + 1}. ${decision.title}</div>
+              <div class="tree-item-meta">${decision.phase}</div>
+            </div>
+            <span class="tree-status ${tier}">${label}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateMetrics() {
+      el.costValue.textContent = state.totals.cost;
+      el.qualityValue.textContent = state.totals.quality;
+      el.riskValue.textContent = state.totals.risk;
+    }
+
+    function renderScenario() {
+      const decision = decisions[state.current];
+      const progress = ((state.current + 1) / decisions.length) * 100;
+
+      el.scenarioPhase.textContent = decision.phase;
+      el.scenarioStep.textContent = `Decisión ${state.current + 1} de ${decisions.length}`;
+      el.scenarioTitle.textContent = decision.title;
+      el.progressBar.style.width = `${progress}%`;
+      el.scenarioSituation.textContent = decision.situation;
+
+      el.scenarioContext.innerHTML = Object.entries(decision.context)
+        .map(([title, body]) => `
+          <div class="context-box">
+            <h4>${title}</h4>
+            <p style="margin-bottom:0;">${body}</p>
+          </div>
+        `)
+        .join("");
+
+      el.scenarioExamples.innerHTML = `
+        <div class="alert alert-light">
+          <div class="small-label" style="margin-bottom:8px;">Ejemplos del escenario</div>
+          <ul>${decision.examples.map(example => `<li>${example}</li>`).join("")}</ul>
+        </div>
+      `;
+
+      if (decision.hint) {
+        el.scenarioHint.textContent = decision.hint;
+        el.scenarioHint.classList.remove("hidden");
+      } else {
+        el.scenarioHint.classList.add("hidden");
+      }
+
+      el.optionsContainer.innerHTML = decision.options
+        .map(option => `
+          <button class="option-btn" data-key="${option.key}">
+            <span class="option-key">${option.key}</span>
+            <span>
+              <strong style="display:block; margin-bottom:4px; color:#111827;">${option.text}</strong>
+              
+            </span>
+          </button>
+        `)
+        .join("");
+
+      Array.from(el.optionsContainer.querySelectorAll(".option-btn")).forEach(btn => {
+        btn.addEventListener("click", () => handleOptionSelect(btn.dataset.key));
+      });
+
+      el.feedbackCard.classList.add("hidden");
+      renderTree(el.decisionTree);
+    }
+
+    function handleOptionSelect(key) {
+      const decision = decisions[state.current];
+      const option = decision.options.find(item => item.key === key);
+
+      state.totals.cost += option.deltas.cost;
+      state.totals.quality += option.deltas.quality;
+      state.totals.risk += option.deltas.risk;
+
+      state.history[state.current] = {
+        title: decision.title,
+        tier: option.tier,
+        tag: option.tag,
+        choice: option.key,
+        text: option.text
+      };
+
+      updateMetrics();
+      renderTree(el.decisionTree);
+      renderFeedback(decision, option);
+
+      Array.from(el.optionsContainer.querySelectorAll("button")).forEach(button => {
+        button.disabled = true;
+      });
+    }
+
+    function renderFeedback(decision, option) {
+      el.feedbackTitle.textContent = option.tag;
+      el.selectedTag.textContent = `${option.key} · ${option.tag}`;
+      el.terminalStatus.textContent = "Decisión ejecutada.";
+      el.terminalCommand.textContent = `> ${decision.command}`;
+      el.feedbackText.textContent = option.feedback;
+
+      el.deltaCost.textContent = formatDelta(option.deltas.cost);
+      el.deltaQuality.textContent = formatDelta(option.deltas.quality);
+      el.deltaRisk.textContent = formatDelta(option.deltas.risk);
+      el.feedbackLesson.textContent = decision.lesson;
+
+      el.evidenceList.innerHTML = decision.evidence
+        .map(item => `<div class="evidence-item">${item}</div>`)
+        .join("");
+
+      if (decision.microArtifact) {
+        el.microArtifactText.textContent = decision.microArtifact;
+        el.microArtifactCard.classList.remove("hidden");
+      } else {
+        el.microArtifactCard.classList.add("hidden");
+      }
+
+      el.feedbackImpact.classList.remove("hidden");
+      el.feedbackImpact.innerHTML = `
+        <strong>Lectura del impacto:</strong>
+        Esta opción deja el marcador en Costo <strong>${state.totals.cost}</strong>,
+        Calidad <strong>${state.totals.quality}</strong> y Riesgo <strong>${state.totals.risk}</strong>.
+      `;
+
+      el.feedbackCard.classList.remove("hidden");
+    }
+
+    function resolveResult() {
+      const { cost, quality, risk } = state.totals;
+      return resultProfiles.find(profile => profile.condition(cost, quality, risk));
+    }
+
+    function renderResult() {
+      const result = resolveResult();
+
+      el.resultTitle.textContent = result.title;
+      el.resultDescription.textContent = result.description;
+      el.resultClosing.textContent = result.closing;
+      el.finalCost.textContent = state.totals.cost;
+      el.finalQuality.textContent = state.totals.quality;
+      el.finalRisk.textContent = state.totals.risk;
+
+      el.diagnosticList.innerHTML = result.diagnostics
+        .map(item => `<div class="diagnostic-item">${item}</div>`)
+        .join("");
+
+      renderTree(el.resultDecisionTree, true);
+      renderSoftwareTree();
+    }
+
+    function renderSoftwareTree() {
+      el.softwareTreeVisual.innerHTML = `
+        <div class="tree-visual-stack">
+          <div class="tree-layer roots">
+            <strong>Raíces</strong>
+            <p style="margin:8px 0 0;">Instrucciones persistentes, instrucciones por capa, plantilla reusable y contexto explícito.</p>
+          </div>
+          <div class="tree-layer trunk">
+            <strong>Tronco</strong>
+            <p style="margin:8px 0 0;">Contrato externo, arquitectura, mapeo, validación y decisiones compartidas entre capas.</p>
+          </div>
+          <div class="tree-layer branches">
+            <strong>Ramas</strong>
+            <p style="margin:8px 0 0;">DTOs, endpoints, rutas React, props, hooks, servicios y pruebas.</p>
+          </div>
+          <div class="tree-layer fruits">
+            <strong>Hojas y frutos</strong>
+            <p style="margin:8px 0 0;">Menos ambigüedad, menos retrabajo, más confianza y más velocidad con criterio.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function startSimulation() {
+      state.current = 0;
+      state.totals = { cost: 0, quality: 0, risk: 0 };
+      state.history = [];
+
+      updateMetrics();
+      renderTree(el.decisionTree);
+      renderScenario();
+
+      el.introSection.classList.add("hidden");
+      el.resultSection.classList.add("hidden");
+      el.gameSection.classList.remove("hidden");
+    }
+
+    function nextStep() {
+      if (state.current < decisions.length - 1) {
+        state.current += 1;
+        renderScenario();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        renderResult();
+        el.gameSection.classList.add("hidden");
+        el.resultSection.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    el.startBtn.addEventListener("click", startSimulation);
+    el.nextBtn.addEventListener("click", nextStep);
+    el.restartBtn.addEventListener("click", startSimulation);
+
+    initLearningSummary();
+    renderTree(el.decisionTree);
+  </script>
+</body>
+</html>
